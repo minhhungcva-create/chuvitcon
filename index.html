@@ -9,7 +9,7 @@
 <style>
 /* Layout: bầu trời + mặt ao, lưới 8 hộp quà, câu hỏi phủ toàn màn hình */
 :root{--sky:#bfe9ff;--pond:#4db6e2;--ink:#17375e;--sun:#ffd23f;--card:#fff;--ok:#2e9e4f}
-body{background:linear-gradient(var(--sky) 62%,var(--pond) 62%) fixed;color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;min-height:100vh;text-align:center}
+body{background:var(--sky);color:var(--ink);font-family:'Baloo 2',system-ui,sans-serif;min-height:100vh;text-align:center}
 main{max-width:900px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{font-size:clamp(32px,7vw,60px);margin:0;line-height:1.2;font-weight:800}
 p{font-size:20px;margin:4px 0 16px}
@@ -17,16 +17,14 @@ p{font-size:20px;margin:4px 0 16px}
 @media(max-width:560px){.grid{grid-template-columns:repeat(2,1fr)}}
 button{font:inherit;color:inherit;cursor:pointer;border:0}
 button:focus-visible{outline:5px solid var(--ink);outline-offset:3px}
-.gift{background:none;padding:0;position:relative;aspect-ratio:1;container-type:inline-size;transition:transform .15s}
-.gift:hover{transform:scale(1.07) rotate(-3deg)}
-.gift i{position:absolute;display:block;border-radius:8px;background:linear-gradient(90deg,transparent 42%,var(--r) 42% 58%,transparent 58%),var(--c)}
-.gift .box{inset:34% 8% 0}
-.gift .lid{inset:20% 2% 62%;box-shadow:0 5px 0 #0002}
-.gift .bow{position:absolute;top:0;left:0;right:0;font-size:24cqw;line-height:1}
-.gift b{position:absolute;left:50%;bottom:12%;translate:-50%;width:34cqw;height:34cqw;border-radius:50%;background:#fff;font-size:24cqw;line-height:36cqw}
-.gift.done{cursor:default;transform:none}
-.gift.done .lid{translate:-8% -70%;rotate:-14deg}
-.gift.done .bow{font-size:40cqw}
+.gift{background:none;padding:0;aspect-ratio:1;transition:transform .15s;animation:bob 2.4s ease-in-out infinite}
+.gift:nth-child(even){animation-delay:-1.2s}
+.gift svg{width:100%;height:100%;display:block;overflow:visible}
+.gift:hover{transform:scale(1.08)}
+@keyframes bob{50%{translate:0 -8px}}
+.gift.done{animation:none;cursor:default;transform:none}
+.gift .rays{transform-origin:100px 90px;animation:spin 12s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .gift.shake{animation:s .5s}
 @keyframes s{25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
 .pill{background:var(--card);border-radius:99px;padding:8px 22px;font-size:20px;font-weight:700;box-shadow:0 4px 0 #0002;margin:4px}
@@ -45,6 +43,22 @@ h2{font-size:clamp(26px,5vw,42px);margin:0 0 20px;line-height:1.25}
 main{padding-bottom:72px}
 .big{font-size:32px;padding:14px 40px;background:var(--sun)}
 #novoice{background:#fff3c4;border-radius:12px;padding:8px 12px;font-size:16px}
+main{position:relative;z-index:1}
+.scene{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+h1{color:#ff5a8a;-webkit-text-stroke:8px #fff;paint-order:stroke fill}
+h1 svg{width:1.4em;height:1.4em;vertical-align:middle}
+main>p{display:inline-block;background:#fffd;border-radius:20px;padding:4px 18px;margin:4px 0 10px;font-weight:700}
+main>p#novoice{background:#fff3c4}
+#novoice[hidden]{display:none}
+.panel{border:8px solid var(--sun);box-shadow:0 0 0 8px #ff7fab}
+.panel>.face svg{width:1.3em;height:1.3em}
+.ans{background:#fff;border:5px solid #ffb3cd;box-shadow:0 7px 0 #ff7fab}
+.ans:nth-child(2){border-color:#9fdcff;box-shadow:0 7px 0 #3bb4f2}
+.ans:nth-child(3){border-color:#b8eda0;box-shadow:0 7px 0 #67c94a}
+.ans:hover{transform:scale(1.05)}
+.ans>span{width:110px;height:110px;line-height:110px;margin:0 auto 6px;border-radius:50%;background:radial-gradient(#fff 35%,#ffeaa0)}
+.ans>span svg{width:100%;height:100%;display:block}
+.hint{font-size:22px;font-weight:700;margin:12px 0}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.fall{display:none}}
 </style>
 <main>
@@ -60,7 +74,21 @@ main{padding-bottom:72px}
 <div class="author">Nguyễn Thị Hồng Lĩnh<br>Trường Mầm non Sơn Ca</div>
 <div class="over" id="over" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
 <script>
-const dot=c=>`<span class="dot" style="background:${c}"></span>`, em=e=>`<span>${e}</span>`;
+const face=(x,y,g=22)=>`<g fill="#3a2430"><ellipse cx="${x-g}" cy="${y}" rx="7" ry="9"/><ellipse cx="${x+g}" cy="${y}" rx="7" ry="9"/></g><g fill="#fff"><circle cx="${x-g+2}" cy="${y-3}" r="3"/><circle cx="${x+g+2}" cy="${y-3}" r="3"/></g><path d="M${x-10} ${y+11}q10 12 20 0" fill="none" stroke="#3a2430" stroke-width="4" stroke-linecap="round"/><g fill="#ff6f91" opacity=".55"><ellipse cx="${x-g-13}" cy="${y+12}" rx="9" ry="6"/><ellipse cx="${x+g+13}" cy="${y+12}" rx="9" ry="6"/></g>`;
+const duck=`<g stroke="#e39a00" stroke-width="3"><g fill="#ff8fbc" stroke="#e0588c"><ellipse cx="78" cy="180" rx="19" ry="9"/><ellipse cx="124" cy="180" rx="19" ry="9"/></g><ellipse cx="102" cy="136" rx="58" ry="45" fill="#ffe14d"/><circle cx="98" cy="75" r="53" fill="#ffe14d"/><path d="M95 24q-4-18 12-20q-8 10 4 18" fill="#ffe14d"/><ellipse cx="146" cy="134" rx="17" ry="25" fill="#ffd21f" transform="rotate(-30 146 134)"/></g>${face(98,70,23)}<ellipse cx="98" cy="97" rx="19" ry="10" fill="#ffb300" stroke="#d98200" stroke-width="3"/>`;
+const duckSvg=`<svg viewBox="0 0 200 200" aria-hidden="true">${duck}</svg>`;
+const star=(x,y,k,c='#ffd21f')=>`<path transform="translate(${x} ${y}) scale(${k})" d="M0-12L3.5-4 12-3.5 5.5 2 7.5 11 0 6-7.5 11-5.5 2-12-3.5-3.5-4Z" fill="${c}" stroke="#fff" stroke-width="2"/>`;
+const bow=(c)=>`<g fill="${c}" stroke="#0003" stroke-width="3"><path d="M100 55C70 10 30 20 45 45s40 15 55 10Z"/><path d="M100 55c30-45 70-35 55-10s-40 15-55 10Z"/><circle cx="100" cy="53" r="13"/></g>`;
+const badge=n=>`<circle cx="100" cy="176" r="19" fill="#fff" stroke="#0002" stroke-width="3"/><text x="100" y="185" text-anchor="middle" font-size="27" font-weight="800" fill="#17375e">${n}</text>`;
+const dots=[[48,108],[158,112],[50,172],[152,170]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="7" fill="#fff" opacity=".6"/>`).join('');
+const closedBox=(c,r,n)=>`<svg viewBox="0 0 200 200" aria-hidden="true"><ellipse cx="100" cy="195" rx="82" ry="8" fill="#0002"/><rect x="30" y="85" width="140" height="108" rx="20" fill="${c}"/>${dots}${face(100,128,26)}<rect x="18" y="62" width="164" height="36" rx="15" fill="${c}" stroke="#fff" stroke-width="5"/><rect x="86" y="62" width="28" height="36" fill="${r}"/>${bow(r)}${badge(n)}</svg>`;
+const rays=Array.from({length:12},(_,i)=>`<path d="M100 90L88-20H112Z" fill="#fff27a" transform="rotate(${i*30} 100 90)"/>`).join('');
+const openBox=(c,r,n)=>`<svg viewBox="0 0 200 200" aria-hidden="true"><g class="rays" opacity=".9">${rays}</g><ellipse cx="100" cy="112" rx="72" ry="17" fill="#5b2a3c"/><g transform="translate(46 14) scale(.55)">${duck}</g><path d="M28 112q72 30 144 0v62q0 19-20 19H48q-20 0-20-19Z" fill="${c}" stroke="#fff" stroke-width="5"/><rect x="86" y="126" width="28" height="66" fill="${r}"/><g transform="translate(-24 -22) rotate(-32 50 60)"><rect x="5" y="52" width="92" height="25" rx="10" fill="${c}" stroke="#fff" stroke-width="5"/><g transform="translate(1 22) scale(.5)">${bow(r)}</g></g>${star(180,50,1.5)}${star(160,12,1)}${star(18,100,1,'#ff7fab')}<circle cx="168" cy="108" r="22" fill="#2fbf55" stroke="#fff" stroke-width="5"/><path d="M157 108l8 8 15-16" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>${badge(n)}</svg>`;
+const cloud=(x,y,k)=>`<g transform="translate(${x} ${y}) scale(${k})" fill="#fff"><circle cx="0" cy="0" r="30"/><circle cx="38" cy="-14" r="40"/><circle cx="80" cy="0" r="30"/><rect x="0" y="0" width="80" height="30"/></g>`;
+const flower=(x,y,c)=>`<g transform="translate(${x} ${y})">${[0,72,144,216,288].map(a=>`<circle cy="-11" r="9" fill="${c}" transform="rotate(${a})"/>`).join('')}<circle r="7" fill="#ffd21f"/></g>`;
+document.body.insertAdjacentHTML('afterbegin',`<svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="1080" cy="110" r="62" fill="#ffd93b"/>${cloud(90,110,1.1)}${cloud(850,230,.8)}${cloud(300,60,.6)}<path d="M0 520Q250 410 560 510T1200 480V800H0Z" fill="#8fdc6a"/><path d="M0 610Q300 560 600 610T1200 600V800H0Z" fill="#4fc3ee"/><g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"><path d="M150 690q30-14 60 0t60 0M820 730q30-14 60 0t60 0M480 765q30-14 60 0t60 0"/></g><g fill="#3fae5a"><ellipse cx="90" cy="740" rx="62" ry="20"/><ellipse cx="1090" cy="680" rx="55" ry="17"/></g>${flower(95,728,'#ff7fab')}${flower(1095,670,'#fff')}${flower(60,560,'#ff5a8a')}${flower(1150,545,'#b57bff')}${flower(1000,560,'#ff9f43')}</svg>`);
+document.querySelector('h1').innerHTML=duckSvg+' Ai nhanh hơn?';
+const dot=c=>`<span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="${c}" stroke="#fff" stroke-width="6"/><g transform="translate(50 45) scale(.8) translate(-50 -45)"><circle cx="50" cy="52" r="30" fill="#fff" opacity=".85"/>${face(50,46,12)}</g></svg></span>`, em=e=>`<span>${e}</span>`;
 // Đáp án ĐÚNG luôn đứng đầu mỗi câu; khi chơi sẽ được trộn ngẫu nhiên.
 const Q=[
 ["Lông chú vịt con có màu gì?",[[dot('#ffd21f'),"Màu vàng"],[dot('#222'),"Màu đen"],[dot('#e5352b'),"Màu đỏ"]]],
@@ -74,7 +102,7 @@ const Q=[
 ];
 const C=[['#ff5d5d','#ffe066'],['#8e5bd9','#7ee0c3'],['#2fae66','#ff9fc4'],['#ff8c2b','#fff'],['#2f7de1','#ffd23f'],['#e8489a','#9be7ff'],['#12a5a5','#ffb02e'],['#f2b705','#e5352b']];
 const $=id=>document.getElementById(id), over=$('over'), panel=$('panel');
-let done=0, ac, timer;
+let done=0, ac;
 const INTRO='Bé hãy chọn hộp quà mà mình thích nhé!';
 const synth=window.speechSynthesis;
 synth?.getVoices();
@@ -89,7 +117,7 @@ function say(...lines){
   lines.forEach(t=>{const u=new SpeechSynthesisUtterance(t);u.lang='vi-VN';if(voice)u.voice=voice;u.rate=.85;u.pitch=1.1;synth.speak(u)});
 }
 function welcome(){
-  panel.innerHTML='<div class="face">🦆</div><h2>Ai nhanh hơn?</h2><button class="pill big">▶ Bắt đầu</button>';
+  panel.innerHTML=`<div class="face">${duckSvg}</div><h2>Ai nhanh hơn?</h2><button class="pill big">▶ Bắt đầu</button>`;
   panel.lastElementChild.onclick=()=>{over.hidden=true;audio();say('Chào mừng các bé đến với trò chơi Ai nhanh hơn.',INTRO)};
   over.hidden=false;
 }
@@ -109,22 +137,35 @@ function ask(i,box){
   over.hidden=false;
   read();
 }
+let back=null, since=0;
+function result(html,next){
+  panel.innerHTML=html+'<p class="hint">👆 Bé chạm vào đâu cũng được để quay lại</p><button class="pill">🎁 Quay lại</button>';
+  back=next;since=Date.now();panel.lastElementChild.focus();
+}
+over.addEventListener('click',e=>{
+  // Chờ một chút để cú chạm đúp của bé không làm mất hình ngay
+  if(!back||Date.now()-since<700)return;
+  const go=back;back=null;go();
+});
+function close(){over.hidden=true}
 function right(box){
-  done++;score();box.classList.add('done');box.querySelector('.bow').textContent='😊';box.disabled=true;
-  panel.innerHTML=`<div class="face">😄</div><h2>Đúng rồi! Bé giỏi quá! 👏</h2><button class="pill">${done===Q.length?'Nhận phần thưởng 🏆':'Chọn hộp tiếp theo'}</button>`;
-  panel.lastElementChild.onclick=()=>{if(done<Q.length){over.hidden=true;say(INTRO);return}
-    panel.innerHTML='<div class="face">🏆</div><h2>Cả lớp đã mở hết hộp quà!</h2><button class="pill">Đóng</button>';panel.lastElementChild.onclick=()=>over.hidden=true;cheer();rain();say('Hoan hô! Cả lớp đã mở hết hộp quà!')};
+  done++;score();box.classList.add('done');box.disabled=true;
+  const n=[...$('grid').children].indexOf(box);box.innerHTML=openBox(...C[n],n+1);box.setAttribute('aria-label','Hộp quà số '+(n+1)+' đã mở');
+  result('<div class="face">😄</div><h2>Đúng rồi! Bé giỏi quá! 👏</h2>',()=>{
+    if(done<Q.length){close();say(INTRO);return}
+    result('<div class="face">🏆</div><h2>Cả lớp đã mở hết hộp quà!</h2>',()=>{hush();close()});
+    cheer();rain();say('Hoan hô! Cả lớp đã mở hết hộp quà!');
+  });
   cheer();rain();say('Đúng rồi! Bé giỏi quá!');
 }
 function wrong(box){
   try{note(330,0,.25);note(262,.22,.4)}catch(e){}
-  panel.innerHTML='<div class="face">🎁</div><h2>Chưa đúng rồi. Mình thử lại lần sau nhé!</h2>';
-  timer=setTimeout(()=>{over.hidden=true;box.classList.add('shake');setTimeout(()=>box.classList.remove('shake'),600)},3500);
+  result('<div class="face">🤗</div><h2>Chưa đúng rồi. Mình thử lại lần sau nhé!</h2>',()=>{hush();close();box.classList.add('shake');setTimeout(()=>box.classList.remove('shake'),600)});
   say('Chưa đúng rồi. Mình thử lại lần sau nhé!');
 }
 function start(){
-  clearTimeout(timer);done=0;score();over.hidden=true;$('grid').innerHTML='';
-  Q.forEach((_,i)=>{const b=document.createElement('button');b.className='gift';b.setAttribute('aria-label','Hộp quà số '+(i+1));b.style.setProperty('--c',C[i][0]);b.style.setProperty('--r',C[i][1]);b.innerHTML=`<span class="bow">🎀</span><i class="lid"></i><i class="box"></i><b>${i+1}</b>`;b.onclick=()=>ask(i,b);$('grid').append(b)});
+  back=null;done=0;score();over.hidden=true;$('grid').innerHTML='';
+  Q.forEach((_,i)=>{const b=document.createElement('button');b.className='gift';b.setAttribute('aria-label','Hộp quà số '+(i+1));b.innerHTML=closedBox(...C[i],i+1);b.onclick=()=>ask(i,b);$('grid').append(b)});
 }
 $('again').onclick=()=>{hush();start();welcome()};
 $('hear').onclick=()=>say(INTRO);
